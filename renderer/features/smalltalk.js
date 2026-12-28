@@ -29,7 +29,7 @@ features.add('smalltalk', {
       for (const to of free) {
         if (from === to || !mayMeet(from, to)) continue;
         if (features.ask('apart', from, to)) continue; // not on speaking terms: squabbles.js
-        const pull = Math.max(TALK_LEAST, pullTo(friendships, from.id, { id: to.id, npc: to.npc }, Date.now()));
+        const pull = Math.max(TALK_LEAST, pullTo(friendships, from.id, { id: to.id }, Date.now()));
         pairs.push({ from, to, pull: (pull * keen(from) * Math.min(1, keen(to))) / 2 });
       }
     }

@@ -34,9 +34,10 @@ new. This is only on your screen, and never sent to anyone.
 
 **The AI agents are the little ones**, about three quarters the size of everyone else.
 
-**Your dachi befriends the AI agents too.** It says hello the first time it catches one awake, and can grow close to
-them as to anyone; an agent that's thinking makes a little more time for a friend. Your friends can't see your agents,
-so they don't see any of this either.
+**The AI agents get attached to you.** They don't make friends with the other dachi. When one hops, it's asking for you: click it,
+open its app, or answer it in your terminal, and hearts go up as you two grow closer, more if you're quick. Leave it hopping for over 5 minutes and it
+gets lonely: a rain cloud, tired hops, a hanging head, and you slowly drift apart until you come back. Only time at your computer
+counts, never nights, meetings or days off, and one bad day can't cost more than half a heart. Point at one to see its hearts. It's only on your screen.
 
 **Your dachi grows a personality.** Now and then it levels up, and a ⭐ shows up by its head. Each level is one reward: choose
 something new about it, or change something it has. Click it and a menu opens right above it: what it's like, how it stands, walks, says hello, celebrates and sleeps, and what

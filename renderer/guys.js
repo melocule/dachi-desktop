@@ -354,6 +354,7 @@ class Guy {
     this.mode = 'walk';
     this.napClock = 0; // ms into falling asleep or waking up
     this.arrived = false; // whether it has decided what to do yet: one that's away when you first see it is already asleep
+    this.down = false; // whether it's downhearted, and stays that way (features/bids.js)
     this.goodbye = null; // { pair, since }: who it just talked to, and when that ended (chat.js)
     this.seat = null; // { x, left, laptop, depth, friend }: where it's going to sit or stand (friendship.js)
     this.errand = null; // { to, both }: who it's walking over to, to say hello
@@ -942,7 +943,7 @@ class Guy {
       if (this.el.classList.contains('show-tag') || this.el.classList.contains('editing')) {
         this.el.classList.remove('walk');
       } else if (Math.hypot(dx, there.depth - this.depth) < 2) {
-        this.el.classList.remove('sad');
+        if (!this.down) this.el.classList.remove('sad');
         if (this.seat && this.el.classList.contains('walk')) this.el.classList.toggle('left', this.seat.left);
         if (this.el.classList.contains('walk') && features.ask('arrived', this, now)) this.el.classList.remove('walk');
         else if (USES_LAPTOP.has(kind)) this.sitDown();

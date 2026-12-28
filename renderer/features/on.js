@@ -28,6 +28,7 @@ const FEATURES_ON = {
   eyes: true, // a choice of eyes for a drawn head, free
   work: true, // click a laptop to call what's on it distracting, or to give props; only work grows flowers
   stickers: true, // a sticker for a word you typed
+  bids: true, // the AI dachis grow closer to you as you answer them, and lonely if you don't
   words: true, // words you type go on a list, without your name, so they can get an icon
 };
 

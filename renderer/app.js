@@ -358,8 +358,8 @@ function makeAgentNpc({ id, name, color, app, logo }) {
   const views = {
     thinking: { kind: 'thinking', label: 'thinking…' },
     working: { kind: 'app', app, label: 'working…' }, // using a tool: running a command, editing a file…
-    waiting: { kind: 'idle', label: 'waiting for your OK', done: true }, // `done` is what makes it hop
-    done: { kind: 'idle', label: 'done! check the chat', done: true },
+    waiting: { kind: 'idle', label: 'waiting for your OK', done: true, wants: true }, // `done` is what makes it hop; `wants`: for you
+    done: { kind: 'idle', label: 'done! check the chat', done: true, wants: true },
     idle: { kind: 'away', label: 'napping · click to wake', nap: true },
     waking: { kind: 'idle', label: 'awake!', done: true },
     awake: { kind: 'idle', label: 'ready when you are' },
@@ -407,12 +407,14 @@ function makeAgentNpc({ id, name, color, app, logo }) {
     },
     setFront(isFront) {
       front = isFront;
+      features.tell('agentFront', `npc-${id}`, isFront);
       if (isFront) wake();
       else awakeUntil = Math.max(awakeUntil, Date.now() + STAY_AWAKE_MS);
       update();
     },
     click() {
       window.tomodachi?.focusAgent(id);
+      features.tell('agentClicked', `npc-${id}`);
       wake();
     },
     // Its app quit: off it floats as a ghost. Reopened: back it comes. (Not open at launch: just absent.)

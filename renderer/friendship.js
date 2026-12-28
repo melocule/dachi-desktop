@@ -4,6 +4,8 @@
 // Curiosity is how much they'd like to see each other just now. It runs out when they've been together
 // and takes hours to come back, so even best friends spread out, and someone new is always interesting.
 //
+// The AI agents have no part in it: it's you they're attached to (features/bids.js).
+//
 // The first half is the rules, which the tests run too. The second half keeps them and acts on them.
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -81,12 +83,12 @@ function workedTogether(all, a, b, minutes, now) {
   }, now);
 }
 
-// Who `me` would like to be with: one of `others` ({ id, npc }), or null to be on its own. Warmth draws
+// Who `me` would like to be with: one of `others` ({ id }), or null to be on its own. Warmth draws
 // it in, curiosity can be used up, and whoever has been alone longest comes first.
 function pullTo(all, me, other, now) {
   const pair = all.pairs[keyOf(me, other.id)];
   const since = all.company[other.id] ?? all.people[other.id] ?? 0;
-  const lonely = other.npc ? 0 : Math.min(1, Math.max(0, now - since) / LONELY); // the AIs don't mind
+  const lonely = Math.min(1, Math.max(0, now - since) / LONELY);
   return curiosityOf(pair, now) * (0.35 + Math.min(1, warmthOf(pair, now) / BEST_FRIENDS)) * (1 + 2 * lonely);
 }
 function pickCompany(all, me, others, now, random = Math.random, alone = ALONE) {
@@ -97,14 +99,9 @@ function pickCompany(all, me, others, now, random = Math.random, alone = ALONE) 
 }
 
 // ---------- hellos ----------
-// Someone is on screen. Returns whether they're new. An AI agent always is, the first time: it came with the
-// app, not with your friends, so it doesn't start the settling either.
-function arrive(all, id, now, self, { npc = false } = {}) {
+// Someone is on screen. Returns whether they're new.
+function arrive(all, id, now, self) {
   if (id in all.people) return false;
-  if (npc) {
-    all.people[id] = now;
-    return true;
-  }
   if (id === self) {
     all.people[id] = 0; // you, unless you've just joined (see joined)
     return false;
@@ -124,11 +121,11 @@ function joined(all, self, now) {
 const haveMet = (all, a, b) => Boolean(all.met[keyOf(a, b)]) || (all.people[a] === 0 && all.people[b] === 0);
 
 // The next two to say hello, out of those here who are free to (ids), or null: { from, to, both }.
-// The one who has been around longer goes over; two newcomers both do. may(a, b): whether those two would at all.
-function nextHello(all, free, now, random = Math.random, may = () => true) {
+// The one who has been around longer goes over; two newcomers both do.
+function nextHello(all, free, now, random = Math.random) {
   const pairs = [];
   for (const [i, a] of free.entries()) for (const b of free.slice(i + 1)) {
-    if (haveMet(all, a, b) || !may(a, b)) continue;
+    if (haveMet(all, a, b)) continue;
     const [from, to] = all.people[a] <= all.people[b] ? [a, b] : [b, a];
     pairs.push({ from, to, both: all.people[from] > 0 && now - all.people[from] < NEWCOMER });
   }
@@ -212,13 +209,21 @@ let savedAt = 0;
 let helloAt = -Infinity; // when the last hello began
 const together = new Map(); // key -> ms two have been side by side, this time
 
+// Dachi used to befriend the AI agents too.
+function withoutAgents(all) {
+  const agent = (id) => String(id).startsWith('npc-');
+  const only = (book, keep) => Object.fromEntries(Object.entries(book).filter(([key]) => keep(key)));
+  const pairs = (key) => !JSON.parse(key).some(agent);
+  return { ...all, pairs: only(all.pairs, pairs), met: only(all.met, pairs), people: only(all.people, (id) => !agent(id)), company: only(all.company, (id) => !agent(id)) };
+}
+
 function setUpFriendships({ self, kept }) {
   friendshipSelf = self;
   friendshipsKept = kept;
   if (!kept()) return;
   try {
     const saved = JSON.parse(localStorage.getItem(FRIENDSHIPS_KEY));
-    if (saved) friendships = { ...newFriendships(), ...saved };
+    if (saved) friendships = withoutAgents({ ...newFriendships(), ...saved });
     else {
       // Before this there was only a count of each pair's chats.
       for (const [key, chats] of Object.entries(JSON.parse(localStorage.getItem('chats')) || {})) {
@@ -263,8 +268,9 @@ function noteDream(a, b, good) {
   dreamtOf(friendships, a.id, b.id, good, Date.now());
   saveFriendships();
 }
-const levelBetween = (a, b) => bondLevel(warmthOf(friendships.pairs[keyOf(a.id, b.id)], Date.now()));
+const levelBetween = (a, b) => (!mayMeet(a, b) ? 0 : bondLevel(warmthOf(friendships.pairs[keyOf(a.id, b.id)], Date.now())));
 function noteChat(a, b, hello) {
+  if (!mayMeet(a, b)) return;
   chatted(friendships, a.id, b.id, Date.now(), { hello });
   saveFriendships();
 }
@@ -309,12 +315,13 @@ function clearToStand(guy, { x, depth }) {
 
 // Somewhere next to someone it feels like being with: { x, left, depth, friend }, or null.
 function findCompany(guy) {
+  if (guy.npc) return null;
   const laptop = USES_LAPTOP.has(guy.activity.kind);
   const others = [...crowd].filter((other) => other !== guy && !other.hidden);
   // Those who'll still be there: at a laptop, or standing about not far away.
   const staying = others.filter((other) =>
-    !other.chat && !other.errand && !other.activity.done && settled(other) && (other.mode === 'sit' || Math.abs(other.x - guy.x) < 400));
-  const chosen = pickCompany(friendships, guy.id, staying.map((other) => ({ id: other.id, npc: other.npc, guy: other })), Date.now(), Math.random, ALONE * features.change('alone', 1, guy));
+    !other.npc && !other.chat && !other.errand && !other.activity.done && settled(other) && (other.mode === 'sit' || Math.abs(other.x - guy.x) < 400));
+  const chosen = pickCompany(friendships, guy.id, staying.map((other) => ({ id: other.id, guy: other })), Date.now(), Math.random, ALONE * features.change('alone', 1, guy));
   if (!chosen) return null;
   const friend = chosen.guy;
   const spots = staying.map(spotOf);
@@ -330,12 +337,12 @@ function restlessness(guy) {
   return longest >= 0 && longest < MOVE_ON ? 0.04 : 0.35;
 }
 
-// The AI agents are only on your screen, so of everyone, it's your own dachi they get to know.
-const mayMeet = (a, b) => [a, b].every((guy) => !guy.npc) || [a, b].some((guy) => guy.id === friendshipSelf);
+// The AI agents keep to themselves, and to you.
+const mayMeet = (a, b) => !a.npc && !b.npc;
 
-// Free to walk over and say hello, or be said hello to. (Only agents think, and they can spare a moment.)
+// Free to walk over and say hello, or be said hello to. 
 const canGreet = (guy) =>
-  canChat(guy) && guy !== held && !guy.paused && ['walk', 'sit', 'think'].includes(guy.mode) && !['away', 'afk', 'meeting', 'distracted'].includes(guy.activity.kind) &&
+  canChat(guy) && guy !== held && !guy.paused && ['walk', 'sit'].includes(guy.mode) && !['away', 'afk', 'meeting', 'distracted'].includes(guy.activity.kind) &&
   !guy.el.classList.contains('editing');
 
 // Every few seconds: notice who's new, who's together, and whether it's time for a hello.
@@ -345,8 +352,8 @@ function tendFriendships(tick) {
   const passed = Math.min(tick - tendedAt, 2 * TEND); // the first time, or after the page slept
   tendedAt = tick;
   const now = Date.now();
-  const here = [...crowd].filter((guy) => !guy.hidden);
-  for (const { id, npc } of here) if (arrive(friendships, id, now, friendshipSelf, { npc })) helloAt = Math.max(helloAt, tick - HELLO_GAP + HELLO_FIRST);
+  const here = [...crowd].filter((guy) => !guy.hidden && !guy.npc);
+  for (const { id } of here) if (arrive(friendships, id, now, friendshipSelf)) helloAt = Math.max(helloAt, tick - HELLO_GAP + HELLO_FIRST);
 
   const spots = here.filter((guy) => !guy.chat && settled(guy)).map(spotOf);
   const still = new Set();
@@ -365,8 +372,7 @@ function tendFriendships(tick) {
 
   if (tick - helloAt >= HELLO_GAP && !here.some((guy) => guy.errand)) {
     const byId = new Map(here.map((guy) => [guy.id, guy]));
-    const may = (a, b) => mayMeet(byId.get(a), byId.get(b));
-    const hello = nextHello(friendships, here.filter(canGreet).map((guy) => guy.id), now, Math.random, may);
+    const hello = nextHello(friendships, here.filter(canGreet).map((guy) => guy.id), now);
     if (hello) {
       const [from, to] = [hello.from, hello.to].map((id) => byId.get(id));
       from.errand = { to, both: hello.both };
@@ -379,7 +385,7 @@ function tendFriendships(tick) {
 
 if (typeof module !== 'undefined') {
   module.exports = { dreamtOf, mergePerson,
-    newFriendships, keyOf, warmthOf, bondLevel, curiosityOf, chatted, workedTogether, sawEachOther, pullTo, pickCompany,
+    withoutAgents, newFriendships, keyOf, warmthOf, bondLevel, curiosityOf, chatted, workedTogether, sawEachOther, pullTo, pickCompany,
     arrive, joined, haveMet, nextHello, mayMeet, spanOf, seatBeside, clearSeat, groupsOf, HOUR, DAY,
   };
 }

@@ -3,7 +3,7 @@
 // that would take you out of the group for a moment, so there it waits until the next time you open it.)
 const SETTINGS = [
   ['its personality', { unlocks: 'new traits and votes', card: 'personality card', temperament: 'temperament', quirks: 'its own animations', glance: 'photo heads look around', eyes: 'other eyes', topics: 'favorite topics', stickers: 'stickers for words', words: 'save typed words, no name', catchphrases: 'catchphrases', influence: 'friends rub off' }],
-  ['by themselves', { thoughts: 'thoughts', smalltalk: 'small talk', pastimes: 'pastimes', music: 'share your music', reading: 'share your book', dreams: 'dreams', squabbles: 'squabbles', band: 'the band', news: 'the dachi news' }],
+  ['by themselves', { thoughts: 'thoughts', smalltalk: 'small talk', pastimes: 'pastimes', music: 'share your music', reading: 'share your book', dreams: 'dreams', squabbles: 'squabbles', band: 'the band', news: 'the dachi news', bids: 'the AIs get attached to you' }],
   ['to do', { snacks: 'food', games: 'games', outfits: 'outfits', shop: 'flower shop', work: 'props and distractions', link: 'shared purse', holidays: 'festive hats' }],
 ];
 

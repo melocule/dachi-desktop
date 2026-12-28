@@ -47,6 +47,7 @@ const { soundPids, browsersIn, songInTitle, songOf, tabScript } = require('../br
 const { glancePlan, glanceAt, turned, cleanWide, sumOf } = require('../renderer/features/glance.js');
 const { siteOf, mergeLists, isDistracting, isWork, onTheList, cleanSaid } = require('../renderer/features/work.js');
 const { EYES, eyesFrom, eyesCode, cleanEyes, eyeParts, LASHES_MOST } = require('../renderer/features/eyes.js');
+const { newBond, answered, ignored, cleanBond, heartRow, DOWN, VERY_DOWN } = require('../renderer/features/bids.js');
 const { hatFor } = require('../renderer/features/holidays.js');
 const { CHAT_ICONS } = require('../renderer/chat.js');
 const slots = [...TEMPERAMENTS, ...QUIRKS, ...TOPIC_SLOTS, ...OUTFITS, ...PHRASES];
@@ -581,4 +582,42 @@ test('props and the rest: only what makes sense, and not from yesterday', () => 
   assert.deepEqual(cleanSaid([{ ...one, site: '<b>' }], now), [{ ...one, site: '' }]);
   assert.deepEqual(cleanSaid([{ ...one, what: 'rude' }, { ...one, to: 5 }, { ...one, at: now - 13 * 60 * 60_000 }, null], now), []);
   for (const bad of [null, 'x', {}, 5]) assert.deepEqual(cleanSaid(bad, now), []);
+});
+
+test('answering an AI brings you closer: quickly is better, and each one in a day is worth less', () => {
+  const [now, minute] = [new Date(2026, 0, 5, 10).getTime(), 60_000];
+  const start = newBond();
+  const gain = (bond, waited, at = now) => answered(bond, waited, at).hearts - bond.hearts;
+  assert.ok(gain(start, minute) > gain(start, 20 * minute) && gain(start, 20 * minute) > gain(start, null) && gain(start, null) > 0);
+  let bond = answered(start, minute, now);
+  assert.ok(gain(bond, minute) < gain(start, minute));
+  assert.equal(gain(bond, null, now + minute), 0, 'back and forth between windows is one visit');
+  let days = 0;
+  for (; bond.hearts < 5 && days < 100; days++) for (let i = 0; i < 6; i++) bond = answered(bond, minute, now + days * 24 * 60 * minute);
+  assert.ok(days >= 4 && days <= 14, `${days} days to five hearts`);
+});
+
+test('ignored, it gets lonely and you drift apart, but one day only costs so much, and coming back helps', () => {
+  const [now, minute] = [new Date(2026, 0, 5, 10).getTime(), 60_000];
+  const leave = (bond, minutes, bid) => {
+    for (let i = 1; i <= minutes; i++) bond = ignored(bond, bid ? i * minute : null, minute, now);
+    return bond;
+  };
+  const patient = leave(newBond(), 5, true);
+  assert.ok(patient.lonely < 0.05 && patient.hearts === newBond().hearts, 'five minutes is nothing');
+  const waiting = leave(newBond(), 20, true);
+  assert.ok(waiting.lonely >= DOWN && waiting.lonely < VERY_DOWN && waiting.hearts < newBond().hearts);
+  const worst = leave(newBond(), 600, true);
+  assert.equal(worst.lonely, 1);
+  assert.ok(Math.abs(newBond().hearts - worst.hearts - 0.5) < 1e-6);
+  assert.ok(leave(newBond(), 120, false).lonely < DOWN, 'with nothing to ask, it takes far longer');
+  const back = answered(worst, 600 * minute, now);
+  assert.ok(back.lonely < worst.lonely && back.hearts > worst.hearts);
+  assert.ok(ignored({ ...newBond(), hearts: 0 }, 60 * minute, minute, now).hearts === 0);
+});
+
+test('a kept bond is only taken if it makes sense', () => {
+  assert.equal(cleanBond({ hearts: 4, lonely: 0.2 }).hearts, 4);
+  for (const bad of [null, { hearts: 9 }, { hearts: 'x' }, { lonely: -1 }, { hearts: NaN }]) assert.deepEqual(cleanBond(bad), newBond());
+  assert.equal(heartRow(2), '♥♥♡♡♡');
 });

@@ -28,6 +28,7 @@
 //   drawnFace(guy)       something to change about your drawn head, for the bubble over it: an element (look.js)
 //   photo(face, wide)    you took a selfie: the round one, and a square one with more around it
 //   laptop(guy)          you clicked its laptop; true if that did something
+//   agentClicked(id), agentFront(id, front)   you clicked an AI agent's dachi; its app came to the front, or went
 //   slacking()           true if you're on something that isn't work
 //   person()             the same on your phone and laptop, if they're linked: see link.js
 //   pretend(before, i)   what demo friend number i shares
